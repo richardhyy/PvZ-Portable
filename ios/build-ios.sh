@@ -37,10 +37,24 @@ cmake -B "$BUILD_DIR/game" -S "$PROJECT_ROOT" \
     -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
     -G Xcode
 
-cmake --build "$BUILD_DIR/game" --config "$BUILD_TYPE" -- \
-    -sdk iphoneos \
-    CODE_SIGN_IDENTITY="-" \
-    CODE_SIGNING_ALLOWED=NO
+TEAM_ID="${APPLE_TEAM_ID:-}"
+
+if [ -z "$TEAM_ID" ]; then
+    echo "--- Building Unsigned App ---"
+    cmake --build "$BUILD_DIR/game" --config "$BUILD_TYPE" -- \
+        -sdk iphoneos \
+        CODE_SIGN_IDENTITY="-" \
+        CODE_SIGNING_ALLOWED=NO
+else
+    echo "--- Building Signed App (Team ID: $TEAM_ID) ---"
+    cmake --build "$BUILD_DIR/game" --config "$BUILD_TYPE" -- \
+        -sdk iphoneos \
+        DEVELOPMENT_TEAM="$TEAM_ID" \
+        CODE_SIGN_IDENTITY="Apple Development" \
+        CODE_SIGN_STYLE="Automatic" \
+        CODE_SIGNING_ALLOWED=YES \
+        CODE_SIGNING_REQUIRED=YES
+fi
 
 # Create unsigned IPA
 APP_PATH=$(find "$BUILD_DIR/game" -name "pvz-portable.app" -path "*${BUILD_TYPE}*" | head -1)
